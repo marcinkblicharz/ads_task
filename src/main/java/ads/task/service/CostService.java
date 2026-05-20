@@ -28,7 +28,7 @@ public class CostService {
     private BigDecimal getRate(String currency, LocalDate date) {
 
         ExchangeRate rate = repository
-                .findByCurrencyCodeAndRateDate(currency, date)
+                .findByCurrencyCodeAndRateDate(currency.toUpperCase(), date)
                 .orElseGet(() -> fetchAndSave(currency, date));
 
         return rate.getMid();

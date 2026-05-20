@@ -14,14 +14,14 @@ public class NbpApi {
 
     private final RestTemplate restTemplate;
 
-    public NbpApiResponse getSellRate(String currency, LocalDate date)  throws Exception {
+    public NbpApiResponse getSellRate(String currency, LocalDate date) {
 
         String url = String.format(
                 "https://api.nbp.pl/api/exchangerates/rates/C/%s/%s/?format=json",
                 currency,
                 date
         );
-        log.debug("url: {}", url);
+
         return restTemplate.getForObject(url, NbpApiResponse.class);
     }
 

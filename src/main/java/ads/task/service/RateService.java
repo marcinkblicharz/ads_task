@@ -7,8 +7,6 @@ import ads.task.repository.RateRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 
 @Service
@@ -21,35 +19,65 @@ public class RateService {
     public ExchangeRate getSellRate(String currency, LocalDate date) {
 
         return repository
-                .findByCurrencyCodeAndRateDate(currency, date)
-                .orElseGet(() -> {
-                    try {
-                        return fetchAndSave(currency, date);
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
+                .findByCurrencyCodeAndRateDate(currency.toUpperCase(), date)
+                .map(rate -> {
+                    if (hasCompleteRates(rate)) {
+                        return rate;
                     }
-                });
+                    return compliteRates(rate);
+                })
+                .orElseGet(() -> fetchAndSave(currency, date));
+    }
+
+    private boolean hasCompleteRates(ExchangeRate rate) {
+
+        return rate.getBid() != null
+                && rate.getAsk() != null
+                && rate.getMid() != null;
+    }
+
+    private ExchangeRate compliteRates(ExchangeRate existing) {
+
+        ExchangeRate fetched = fetch(
+                existing.getCurrencyCode(),
+                existing.getRateDate()
+        );
+
+        existing.setBid(fetched.getBid());
+        existing.setAsk(fetched.getAsk());
+        existing.setMid(fetched.getMid());
+
+        return repository.save(existing);
+
+    }
+
+    private ExchangeRate fetch(
+            String currency,
+            LocalDate date
+    ) {
+
+        NbpApiResponse responseSell =
+                nbpClient.getSellRate(currency, date);
+        Rate rateSell = responseSell.getRates().get(0);
+
+        NbpApiResponse responseAverage =
+                nbpClient.getAverageRate(currency, date);
+        Rate rateAverage = responseAverage.getRates().get(0);
+
+
+        return ExchangeRate.builder()
+                .currencyCode(currency)
+                .rateDate(date)
+                .bid(rateSell.getBid())
+                .ask(rateSell.getAsk())
+                .mid(rateAverage.getMid())
+                .build();
     }
 
     private ExchangeRate fetchAndSave(
             String currency,
             LocalDate date
-    ) throws Exception {
-
-        NbpApiResponse response =
-                nbpClient.getSellRate(currency, date);
-
-        Rate rate = response.getRates().get(0);
-        BigDecimal mid = rate.getAsk().add(rate.getBid()).divide(new BigDecimal(2), RoundingMode.HALF_UP);
-
-        ExchangeRate entity = ExchangeRate.builder()
-                .currencyCode(currency)
-                .rateDate(date)
-                .bid(rate.getBid())
-                .ask(rate.getAsk())
-                .mid(mid)
-                .build();
-
-        return repository.save(entity);
+    ) {
+        return repository.save(fetch(currency, date));
     }
 }

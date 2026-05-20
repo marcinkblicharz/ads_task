@@ -56,7 +56,7 @@ class RateServiceTest {
     }
 
     @Test
-    void getFromApi() throws Exception {
+    void getFromApi() {
 
         when(repository.findByCurrencyCodeAndRateDate("USD", date))
                 .thenReturn(Optional.empty());
@@ -68,7 +68,14 @@ class RateServiceTest {
         NbpApiResponse response = mock(NbpApiResponse.class);
         when(response.getRates()).thenReturn(List.of(rate));
 
+        Rate averageRate = mock(Rate.class);
+        when(averageRate.getMid()).thenReturn(BigDecimal.valueOf(4));
+
+        NbpApiResponse responseAverage = mock(NbpApiResponse.class);
+        when(responseAverage.getRates()).thenReturn(List.of(averageRate));
+
         when(nbpClient.getSellRate("USD", date)).thenReturn(response);
+        when(nbpClient.getAverageRate("USD", date)).thenReturn(responseAverage);
 
         ExchangeRate saved = ExchangeRate.builder()
                 .currencyCode("USD")
@@ -93,26 +100,7 @@ class RateServiceTest {
     }
 
     @Test
-    void throwException() throws Exception {
-
-        when(repository.findByCurrencyCodeAndRateDate("USD", date))
-                .thenReturn(Optional.empty());
-
-        when(nbpClient.getSellRate("USD", date))
-                .thenThrow(new Exception("API error"));
-
-        RuntimeException ex = assertThrows(
-                RuntimeException.class,
-                () -> rateService.getSellRate("USD", date)
-        );
-
-        assertNotNull(ex.getCause());
-        log.warn("RateServiceTest_throwException, cause: {}", ex.getCause().getMessage());
-        assertEquals("API error", ex.getCause().getMessage());
-    }
-
-    @Test
-    void midCalculation() throws Exception {
+    void midCalculation() {
 
         when(repository.findByCurrencyCodeAndRateDate("EUR", date))
                 .thenReturn(Optional.empty());
@@ -124,7 +112,14 @@ class RateServiceTest {
         NbpApiResponse response = mock(NbpApiResponse.class);
         when(response.getRates()).thenReturn(List.of(rate));
 
+        Rate averageRate = mock(Rate.class);
+        when(averageRate.getMid()).thenReturn(BigDecimal.valueOf(4.5));
+
+        NbpApiResponse responseAverage = mock(NbpApiResponse.class);
+        when(responseAverage.getRates()).thenReturn(List.of(averageRate));
+
         when(nbpClient.getSellRate("EUR", date)).thenReturn(response);
+        when(nbpClient.getAverageRate("EUR", date)).thenReturn(responseAverage);
 
         when(repository.save(any(ExchangeRate.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
