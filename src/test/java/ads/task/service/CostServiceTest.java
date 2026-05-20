@@ -43,6 +43,7 @@ class CostServiceTest {
     @Test
     void localExist() {
 
+        //given
         CurrencyCostRequest request = mock(CurrencyCostRequest.class);
 
         when(request.getCurrencies()).thenReturn(List.of("USD", "EUR"));
@@ -66,8 +67,10 @@ class CostServiceTest {
         when(repository.findByCurrencyCodeAndRateDate("EUR", date))
                 .thenReturn(Optional.of(eurRate));
 
+        //when
         BigDecimal result = costService.calculateTotal(request);
 
+        //then
         assertEquals(BigDecimal.valueOf(9), result);
         log.warn("CostServiceTest_localExist, result: {}", result);
 
@@ -78,6 +81,7 @@ class CostServiceTest {
     @Test
     void localNotExist() {
 
+        //given
         CurrencyCostRequest request = mock(CurrencyCostRequest.class);
 
         when(request.getCurrencies()).thenReturn(List.of("USD"));
@@ -102,8 +106,10 @@ class CostServiceTest {
 
         when(repository.save(any(ExchangeRate.class))).thenReturn(savedEntity);
 
+        //when
         BigDecimal result = costService.calculateTotal(request);
 
+        //then
         assertEquals(BigDecimal.valueOf(7), result);
         log.warn("CostServiceTest_localNotExist, result: {}", result);
 

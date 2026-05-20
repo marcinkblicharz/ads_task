@@ -36,6 +36,7 @@ class RateServiceTest {
     @Test
     void fromLocal() {
 
+        //given
         ExchangeRate entity = ExchangeRate.builder()
                 .currencyCode("USD")
                 .rateDate(date)
@@ -47,8 +48,10 @@ class RateServiceTest {
         when(repository.findByCurrencyCodeAndRateDate("USD", date))
                 .thenReturn(Optional.of(entity));
 
+        //when
         ExchangeRate result = rateService.getSellRate("USD", date);
 
+        //then
         assertEquals(BigDecimal.valueOf(4.20), result.getMid());
         log.warn("RateServiceTest_fromLocal, CURR: {}, DATE: {}, BID: {}, ASK: {}, MID: {}",
                 result.getCurrencyCode(), result.getRateDate(),  result.getBid(), result.getAsk(), result.getMid());
@@ -58,6 +61,7 @@ class RateServiceTest {
     @Test
     void getFromApi() {
 
+        //given
         when(repository.findByCurrencyCodeAndRateDate("USD", date))
                 .thenReturn(Optional.empty());
 
@@ -87,8 +91,10 @@ class RateServiceTest {
 
         when(repository.save(any(ExchangeRate.class))).thenReturn(saved);
 
+        //when
         ExchangeRate result = rateService.getSellRate("USD", date);
 
+        //then
         assertEquals(BigDecimal.valueOf(4.4), result.getMid());
         assertEquals(BigDecimal.valueOf(4.3), result.getBid());
         assertEquals(BigDecimal.valueOf(4.5), result.getAsk());
@@ -102,6 +108,7 @@ class RateServiceTest {
     @Test
     void midCalculation() {
 
+        //given
         when(repository.findByCurrencyCodeAndRateDate("EUR", date))
                 .thenReturn(Optional.empty());
 
@@ -124,8 +131,10 @@ class RateServiceTest {
         when(repository.save(any(ExchangeRate.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
+        //when
         ExchangeRate result = rateService.getSellRate("EUR", date);
 
+        //then
         BigDecimal exp = BigDecimal.valueOf(4.5);
 
         assertEquals(exp, result.getMid());
